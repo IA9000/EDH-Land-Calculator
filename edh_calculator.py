@@ -1,362 +1,207 @@
-"""
-EDH Deck Mana Calculator and Curve Analysis
-
-This module calculates:
-1. Probability of drawing card types in opening hand (7 cards)
-2. Expected mana available per turn
-3. Likelihood of curving out based on mana availability and deck CMC
-"""
+"""EDH deck mana calculator - quick probability and mana curve analysis."""
 
 import math
-from typing import Dict, List, Tuple
 from dataclasses import dataclass
 
 
 @dataclass
 class DeckComposition:
-    """Represents the composition of an EDH deck."""
+    """EDH deck composition (100 cards)."""
 
-    # Total and average
     total_cards: int = 100
     avg_cmc: float = 3.5
 
-    # Mana Sources (ramp categories)
-    lands: int = 37  # Mana-producing lands
-    mana_rocks: int = 4  # Artifact mana producers (Sol Ring, Mana Crypt, etc.)
-    mana_dorks: int = 6  # 1-mana creatures that tap for mana
-    rituals: int = 2  # One-time mana generation (Dark Ritual, Cabal Ritual, etc.)
-    land_ramp: int = 6  # Land fetch spells (Cultivate, Kodama's Reach, etc.)
+    # Mana sources
+    lands: int = 37
+    mana_rocks: int = 4
+    mana_dorks: int = 6
+    rituals: int = 2
+    land_ramp: int = 6
 
-    # Support cards
-    interaction: int = 20  # Removal, board wipes, etc.
-    card_advantage: int = 12  # Draw, tutors, value engines
-    threats: int = 13  # Actual payoff spells
-
-    # Legacy fields for backward compatibility
-    mana_dorks_legacy: int = 0  # Deprecated: use mana_dorks instead
-    ramp_spells_legacy: int = (
-        0  # Deprecated: use land_ramp + rituals + mana_rocks instead
-    )
-    draw_spells_legacy: int = 0  # Deprecated: use card_advantage instead
+    # Other spells
+    interaction: int = 20
+    card_advantage: int = 12
+    threats: int = 13
 
 
 class EDHCalculator:
     """Calculates mana statistics and curve viability for EDH decks."""
 
-    def __init__(self, deck: DeckComposition):
+    def __init__(self, deck):
         self.deck = deck
         if deck.total_cards != 100:
-            raise ValueError("EDH decks must have exactly 100 cards (+ 1 commander)")
+            raise ValueError("EDH decks must be 100 cards")
 
-    def hypergeometric_probability(
-        self, card_type_count: int, draw_count: int = 7, total_cards: int = 100
-    ) -> Dict[int, float]:
-        """
-        Calculate probability of drawing exactly k cards of a type in opening hand.
+    def _comb(self, n, k):
+        """Binomial coefficient C(n, k)."""
+        if k > n or k < 0:
+            return 0
+        return math.factorial(n) // (math.factorial(k) * math.factorial(n - k))
 
-        Uses hypergeometric distribution:
-        P(X = k) = C(K, k) * C(N-K, n-k) / C(N, n)
+    def hypergeometric_probability(self, card_count, draw_count=7):
+        """Probability of drawing exactly k cards in opening hand (hypergeometric dist)."""
+        probs = {}
+        max_k = min(card_count, draw_count)
+        total = self.deck.total_cards
 
-        Where:
-        - N = total cards
-        - K = cards of type we want
-        - n = cards drawn
-        - k = number of those cards we draw
-
-        Args:
-            card_type_count: Number of cards of this type in deck
-            draw_count: Number of cards drawn (default 7 for opening hand)
-            total_cards: Total deck size (default 100)
-
-        Returns:
-            Dictionary mapping number of cards drawn to probability
-        """
-
-        def comb(n, k):
-            """Calculate binomial coefficient C(n, k)"""
-            if k > n or k < 0:
-                return 0
-            return math.factorial(n) // (math.factorial(k) * math.factorial(n - k))
-
-        probabilities = {}
-        max_possible = min(card_type_count, draw_count)
-
-        for k in range(max_possible + 1):
-            numerator = comb(card_type_count, k) * comb(
-                total_cards - card_type_count, draw_count - k
+        for k in range(max_k + 1):
+            num = self._comb(card_count, k) * self._comb(
+                total - card_count, draw_count - k
             )
-            denominator = comb(total_cards, draw_count)
-            probabilities[k] = numerator / denominator
+            denom = self._comb(total, draw_count)
+            probs[k] = num / denom
+        return probs
 
-        return probabilities
+    def opening_hand_statistics(self):
+        """Probability breakdown for each mana source type in opening hand."""
 
-    def opening_hand_statistics(self) -> Dict[str, Dict[str, float]]:
-        """
-        Calculate probability of drawing each card type in opening hand.
-
-        Returns:
-            Dictionary with card types and their opening hand probabilities
-        """
-        stats = {}
-
-        # Lands
-        land_probs = self.hypergeometric_probability(self.deck.lands)
-        stats["Lands"] = {
-            "expected": sum(k * p for k, p in land_probs.items()),
-            "probabilities": land_probs,
-            "prob_at_least_3": sum(p for k, p in land_probs.items() if k >= 3),
-            "prob_at_most_2": sum(p for k, p in land_probs.items() if k <= 2),
-        }
-
-        # Mana Dorks
-        dork_probs = self.hypergeometric_probability(self.deck.mana_dorks)
-        stats["Mana Dorks"] = {
-            "expected": sum(k * p for k, p in dork_probs.items()),
-            "probabilities": dork_probs,
-            "prob_at_least_1": sum(p for k, p in dork_probs.items() if k >= 1),
-        }
-
-        # Mana Rocks
-        rocks_probs = self.hypergeometric_probability(self.deck.mana_rocks)
-        stats["Mana Rocks"] = {
-            "expected": sum(k * p for k, p in rocks_probs.items()),
-            "probabilities": rocks_probs,
-            "prob_at_least_1": sum(p for k, p in rocks_probs.items() if k >= 1),
-        }
-
-        # Rituals (one-time mana generation)
-        rituals_probs = self.hypergeometric_probability(self.deck.rituals)
-        stats["Rituals"] = {
-            "expected": sum(k * p for k, p in rituals_probs.items()),
-            "probabilities": rituals_probs,
-            "prob_at_least_1": sum(p for k, p in rituals_probs.items() if k >= 1),
-        }
-
-        # Land Ramp (land fetch spells)
-        land_ramp_probs = self.hypergeometric_probability(self.deck.land_ramp)
-        stats["Land Ramp"] = {
-            "expected": sum(k * p for k, p in land_ramp_probs.items()),
-            "probabilities": land_ramp_probs,
-            "prob_at_least_1": sum(p for k, p in land_ramp_probs.items() if k >= 1),
-        }
-
-        return stats
-
-    def mana_per_turn(self, turn: int) -> Dict[str, float]:
-        """
-        Calculate expected mana available per turn.
-
-        Assumptions:
-        - Lands enter untapped and tap for 1 mana
-        - Mana dorks (1-drops) enter on turn 1 and tap for 1 mana from turn 2+
-        - Ramp effects (Mana Rocks, Rituals, Land Ramp) provide mana starting from turn 3
-        - Drawing at start of turn
-
-        Args:
-            turn: Which turn to calculate for (1-indexed)
-
-        Returns:
-            Dictionary with expected mana breakdown
-        """
-        hand_stats = self.opening_hand_statistics()
-
-        # Expected cards in opening hand
-        expected_lands = hand_stats["Lands"]["expected"]
-        expected_dorks = hand_stats["Mana Dorks"]["expected"]
-        # Consolidate all ramp sources
-        expected_ramps = (
-            hand_stats["Mana Rocks"]["expected"]
-            + hand_stats["Rituals"]["expected"]
-            + hand_stats["Land Ramp"]["expected"]
-        )
-
-        # Lands produce mana immediately
-        mana_from_lands = expected_lands
-
-        # Dorks: assume we play 1 dork per turn if available until turn 3
-        # Then they produce mana
-        dorks_active = 0
-        if turn == 1:
-            dorks_active = 0  # Play dork but it doesn't tap this turn
-        elif turn == 2:
-            dorks_active = min(expected_dorks, 1)
-        elif turn == 3:
-            dorks_active = min(expected_dorks, 2)
-        else:
-            dorks_active = expected_dorks
-
-        mana_from_dorks = dorks_active
-
-        # Ramp: assume 1 ramp spell cast by turn 3
-        ramps_active = 0
-        if turn >= 3:
-            ramps_active = (
-                min(expected_ramps, 1) * 1
-            )  # Conservative: 1 additional mana source
-
-        mana_from_ramp = ramps_active
-
-        total_mana = mana_from_lands + mana_from_dorks + mana_from_ramp
-
-        # Account for drawn lands during game
-        draws_by_turn = turn - 1  # We drew hand, now drawing per turn
-        expected_land_draws = (draws_by_turn * self.deck.lands) / (
-            self.deck.total_cards - 7
-        )
+        def calc_stat(card_count, name):
+            probs = self.hypergeometric_probability(card_count)
+            expected = sum(k * p for k, p in probs.items())
+            return {
+                "expected": expected,
+                "probabilities": probs,
+                "prob_at_least_1": sum(p for k, p in probs.items() if k >= 1),
+                "prob_at_least_3": sum(p for k, p in probs.items() if k >= 3),
+                "prob_at_most_2": sum(p for k, p in probs.items() if k <= 2),
+            }
 
         return {
-            "turn": turn,
-            "from_lands": mana_from_lands,
-            "from_dorks": mana_from_dorks,
-            "from_ramp": mana_from_ramp,
-            "from_drawn_lands": min(expected_land_draws, draws_by_turn),
-            "total": total_mana + min(expected_land_draws, draws_by_turn),
+            "Lands": calc_stat(self.deck.lands, "lands"),
+            "Mana Dorks": calc_stat(self.deck.mana_dorks, "dorks"),
+            "Mana Rocks": calc_stat(self.deck.mana_rocks, "rocks"),
+            "Rituals": calc_stat(self.deck.rituals, "rituals"),
+            "Land Ramp": calc_stat(self.deck.land_ramp, "ramp"),
         }
 
-    def curve_out_probability(self, turns: int = 5) -> Dict[int, float]:
-        """
-        Calculate probability of successfully curving out for N turns.
+    def mana_on_table(self, turn):
+        """Lands on table at start of turn."""
+        if turn <= 1:
+            return 0
+        hand = self.opening_hand_statistics()
+        lands_in_hand = hand["Lands"]["expected"]
+        draws_by_now = turn - 1
+        drawn_lands = (draws_by_now * self.deck.lands) / (self.deck.total_cards - 7)
+        drawn_lands = min(drawn_lands, draws_by_now)
+        return lands_in_hand + drawn_lands
 
-        Assumes creature costs: 1, 2, 3, 4, 5+ and you play one per turn.
-        Success means having enough mana available for each respective turn.
+    def mana_per_turn(self, turn):
+        """Expected mana available on a given turn."""
+        hand = self.opening_hand_statistics()
+        lands = hand["Lands"]["expected"]
+        dorks = hand["Mana Dorks"]["expected"]
+        ramps = (
+            hand["Mana Rocks"]["expected"]
+            + hand["Rituals"]["expected"]
+            + hand["Land Ramp"]["expected"]
+        )
 
-        Args:
-            turns: Number of turns to evaluate (default 5)
+        # Dorks come online gradually
+        dorks_active = min(dorks, turn - 1) if turn > 1 else 0
+        ramps_active = min(ramps, 1) if turn >= 3 else 0
 
-        Returns:
-            Dictionary mapping turn to probability of successful play
-        """
-        curve_cmcs = [1, 2, 3, 4, 5]  # Standard mana curve
-        mana_requirements = {1: 1, 2: 2, 3: 3, 4: 4, 5: 5}
+        # Additional lands drawn
+        draws_after_hand = turn - 1
+        drawn_lands = (draws_after_hand * self.deck.lands) / (self.deck.total_cards - 7)
+        drawn_lands = min(drawn_lands, draws_after_hand)
 
-        probabilities = {}
+        total = lands + dorks_active + ramps_active + drawn_lands
+        return {"turn": turn, "total": total, "from_lands": lands}
 
-        for turn in range(1, min(turns + 1, 6)):
-            mana_available = self.mana_per_turn(turn)["total"]
-            required_cmc = mana_requirements.get(turn, 5)
+    def curve_out_probability(self, max_turn=5):
+        """Probability of successfully curving out each turn."""
+        probs = {}
+        for turn in range(1, max_turn + 1):
+            available = self.mana_per_turn(turn)["total"]
+            needed = turn
+            prob_mana = min(1.0, available / needed)
+            probs[turn] = prob_mana * 0.8  # 80% chance of playable spell
+        return probs
 
-            # Probability of having a playable spell (assume typical deck has playables)
-            # Probability of having enough mana
-            prob_enough_mana = min(1.0, mana_available / required_cmc)
-
-            # Expected: 40% of deck is playable spells/threats
-            playables = self.deck.total_cards * 0.4
-            prob_playable = min(1.0, playables / self.deck.total_cards)
-
-            probabilities[turn] = prob_enough_mana * prob_playable
-
-        return probabilities
-
-    def mana_curve_compatibility(self) -> Dict[str, any]:
-        """
-        Analyze how well the mana base supports the deck's mana curve.
-
-        Returns:
-            Dictionary with CMC compatibility analysis
-        """
+    def mana_curve_compatibility(self):
+        """How well the mana base supports the deck's average CMC."""
         avg_cmc = self.deck.avg_cmc
-        hand_stats = self.opening_hand_statistics()
-        expected_lands = hand_stats["Lands"]["expected"]
+        expected_lands = self.opening_hand_statistics()["Lands"]["expected"]
+        ratio = avg_cmc / expected_lands if expected_lands > 0 else 999
 
-        # Rule of thumb: need ~1 land per 1 CMC of average cost
-        cmc_to_land_ratio = (
-            avg_cmc / expected_lands if expected_lands > 0 else float("inf")
-        )
-
-        # Ideal ratio is around 0.9-1.1 (slightly more lands is safer)
-        if cmc_to_land_ratio < 0.85:
-            assessment = "FLOODED: Too many lands relative to deck cost"
-            score = 0.7
-        elif cmc_to_land_ratio < 1.05:
-            assessment = "OPTIMAL: Good land-to-cost ratio"
-            score = 1.0
-        elif cmc_to_land_ratio < 1.3:
-            assessment = "SLIGHTLY HEAVY: Deck is mana-hungry, manageable"
-            score = 0.8
+        # Simple scoring
+        if ratio < 0.9:
+            assessment, score = "FLOODED", 0.7
+        elif ratio < 1.1:
+            assessment, score = "OPTIMAL", 1.0
+        elif ratio < 1.3:
+            assessment, score = "HEAVY (manageable)", 0.8
         else:
-            assessment = "TOO HEAVY: Deck may be mana-starved"
-            score = 0.5
+            assessment, score = "TOO HEAVY", 0.5
 
-        # Calculate turns to cast avg CMC
-        turns_to_avg_cmc = {}
+        # Find earliest turn we can cast avg_cmc spell
+        earliest = None
         for turn in range(1, 8):
-            mana = self.mana_per_turn(turn)["total"]
-            turns_to_avg_cmc[turn] = mana >= avg_cmc
-
-        earliest_avg_cast = next(
-            (t for t, can_cast in turns_to_avg_cmc.items() if can_cast), None
-        )
+            if self.mana_per_turn(turn)["total"] >= avg_cmc:
+                earliest = turn
+                break
 
         return {
-            "avg_cmc": avg_cmc,
-            "expected_lands_in_hand": expected_lands,
-            "cmc_to_land_ratio": cmc_to_land_ratio,
             "assessment": assessment,
             "score": score,
-            "earliest_turn_for_avg_cmc": earliest_avg_cast,
-            "can_curve_out": self.curve_out_probability(5),
+            "ratio": ratio,
+            "earliest_cast": earliest,
         }
 
     def print_analysis(self):
-        """Pretty-print complete mana analysis."""
+        """Print the full analysis."""
         print("=" * 70)
-        print("EDH DECK MANA ANALYSIS")
+        print("EDH DECK ANALYSIS")
         print("=" * 70)
 
-        # Deck composition
+        # Composition
         print("\n[DECK COMPOSITION]")
-        print(f"  Lands:           {self.deck.lands}")
-        print(f"  Mana Rocks:      {self.deck.mana_rocks}")
-        print(f"  Mana Dorks:      {self.deck.mana_dorks}")
-        print(f"  Rituals:         {self.deck.rituals}")
-        print(f"  Land Ramp:       {self.deck.land_ramp}")
-        print(f"  Interaction:     {self.deck.interaction}")
-        print(f"  Card Advantage:  {self.deck.card_advantage}")
-        print(f"  Threats:         {self.deck.threats}")
-        print(f"  Average CMC (excl. lands): {self.deck.avg_cmc}")
+        d = self.deck
+        print(
+            f"  Lands: {d.lands}, Rocks: {d.mana_rocks}, Dorks: {d.mana_dorks}, "
+            f"Rituals: {d.rituals}, Ramp: {d.land_ramp}"
+        )
+        print(
+            f"  Interaction: {d.interaction}, CA: {d.card_advantage}, Threats: {d.threats}"
+        )
+        print(f"  Avg CMC: {d.avg_cmc}")
 
-        # Opening hand statistics
-        print("\n[OPENING HAND STATISTICS (7 cards)]")
-        hand_stats = self.opening_hand_statistics()
-
-        for card_type, stats in hand_stats.items():
-            print(f"\n  {card_type}:")
-            print(f"    Expected count:    {stats['expected']:.2f}")
-
-            if card_type == "Lands":
-                print(f"    Prob(≥3 lands):    {stats['prob_at_least_3']*100:.1f}%")
-                print(
-                    f"    Prob(≤2 lands):    {stats['prob_at_most_2']*100:.1f}% (mulligan)"
-                )
+        # Hand stats
+        print("\n[OPENING HAND]")
+        hand = self.opening_hand_statistics()
+        for name, stat in hand.items():
+            exp = stat["expected"]
+            print(f"  {name}: {exp:.2f} expected", end="")
+            if name == "Lands":
+                p_good = stat["prob_at_least_3"] * 100
+                p_bad = stat["prob_at_most_2"] * 100
+                print(f" (≥3 lands: {p_good:.0f}%, ≤2: {p_bad:.0f}%)")
             else:
-                print(f"    Prob(≥1):          {stats['prob_at_least_1']*100:.1f}%")
+                p = stat["prob_at_least_1"] * 100
+                print(f" (≥1: {p:.0f}%)")
 
         # Mana per turn
-        print("\n[EXPECTED MANA PER TURN]")
+        print("\n[MANA AVAILABLE]")
         for turn in range(1, 6):
-            mana = self.mana_per_turn(turn)
-            print(
-                f"  Turn {turn}: {mana['total']:.2f} mana "
-                f"(lands: {mana['from_lands']:.1f}, "
-                f"dorks: {mana['from_dorks']:.1f}, "
-                f"ramp: {mana['from_ramp']:.1f})"
-            )
+            mana = self.mana_per_turn(turn)["total"]
+            print(f"  Turn {turn}: {mana:.2f} mana")
 
-        # Curve out probability
+        # Curve probability
         print("\n[CURVE OUT PROBABILITY]")
         curve = self.curve_out_probability(5)
         for turn, prob in curve.items():
-            print(f"  Turn {turn}: {prob*100:.1f}%")
+            print(f"  Turn {turn}: {prob*100:.0f}%")
 
-        # CMC compatibility
-        print("\n[CMC COMPATIBILITY ANALYSIS]")
+        # CMC analysis
+        print("\n[CMC COMPATIBILITY]")
         compat = self.mana_curve_compatibility()
-        print(f"  Assessment:              {compat['assessment']}")
-        print(f"  CMC-to-Land Ratio:       {compat['cmc_to_land_ratio']:.2f}")
-        print(f"  Earliest cast avg CMC:   Turn {compat['earliest_turn_for_avg_cmc']}")
-        print(f"  Compatibility Score:     {compat['score']:.1%}")
+        print(f"  Assessment: {compat['assessment']}")
+        print(f"  Ratio: {compat['ratio']:.2f}")
+        print(f"  Score: {compat['score']:.0%}")
+        if compat["earliest_cast"]:
+            print(f"  Can cast avg CMC spell by Turn {compat['earliest_cast']}")
 
-        print("\n" + "=" * 70)
+        print("=" * 70)
 
 
 def main():
