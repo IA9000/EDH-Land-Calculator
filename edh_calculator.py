@@ -1,4 +1,8 @@
-"""EDH deck mana calculator - quick probability and mana curve analysis."""
+"""Calculate mana statistics for EDH decks using probability distributions.
+
+Gives you insights into opening hand odds, mana availability per turn,
+and whether your deck can actually cast its spells.
+"""
 
 import math
 from dataclasses import dataclass
@@ -6,40 +10,55 @@ from dataclasses import dataclass
 
 @dataclass
 class DeckComposition:
-    """EDH deck composition (100 cards)."""
+    """Represents a 100-card EDH deck.
 
-    total_cards: int = 100
-    avg_cmc: float = 3.5
+    Contains counts for different card types and the deck's average
+    converted mana cost. All these together describe the deck's shape.
+    """
 
-    # Mana sources
+    total_cards: int = 100  # Always 100 in EDH
+    avg_cmc: float = 3.5  # Average cost of your spells
+
+    # Mana acceleration sources
     lands: int = 37
-    mana_rocks: int = 4
-    mana_dorks: int = 6
-    rituals: int = 2
-    land_ramp: int = 6
+    mana_rocks: int = 4  # Mana acceleration artifacts
+    mana_dorks: int = 6  # Little creatures that tap for mana
+    rituals: int = 2  # Ritual spells (one-shot mana boost)
+    land_ramp: int = 6  # Spells that fetch/create lands
 
-    # Other spells
-    interaction: int = 20
-    card_advantage: int = 12
-    threats: int = 13
+    # The rest of your deck
+    interaction: int = 20  # Removal, board wipes, etc.
+    card_advantage: int = 12  # Draw spells and tutors
+    threats: int = 13  # Creatures and win conditions
 
 
 class EDHCalculator:
-    """Calculates mana statistics and curve viability for EDH decks."""
+    """Run probability analysis on an EDH deck.
+
+    Figures out opening hand odds, mana availability each turn,
+    and whether your mana base matches your spell costs.
+    """
 
     def __init__(self, deck):
         self.deck = deck
         if deck.total_cards != 100:
-            raise ValueError("EDH decks must be 100 cards")
+            raise ValueError("EDH decks must have exactly 100 cards")
 
     def _comb(self, n, k):
-        """Binomial coefficient C(n, k)."""
+        """Calculate binomial coefficient (combination).
+
+        This is just C(n,k) = n! / (k! * (n-k)!)
+        """
         if k > n or k < 0:
             return 0
         return math.factorial(n) // (math.factorial(k) * math.factorial(n - k))
 
     def hypergeometric_probability(self, card_count, draw_count=7):
-        """Probability of drawing exactly k cards in opening hand (hypergeometric dist)."""
+        """Calculate odds of drawing various quantities of a specific card type.
+
+        Uses the hypergeometric distribution - perfect for "what are the odds
+        I draw exactly 3 lands in my opening hand?" type questions.
+        """
         probs = {}
         max_k = min(card_count, draw_count)
         total = self.deck.total_cards
@@ -53,7 +72,11 @@ class EDHCalculator:
         return probs
 
     def opening_hand_statistics(self):
-        """Probability breakdown for each mana source type in opening hand."""
+        """Figure out what your typical opening 7-card hand looks like.
+
+        Returns probabilities for each mana source type, so you know the odds
+        of getting a playable hand.
+        """
 
         def calc_stat(card_count, name):
             probs = self.hypergeometric_probability(card_count)
@@ -75,7 +98,10 @@ class EDHCalculator:
         }
 
     def mana_on_table(self, turn):
-        """Lands on table at start of turn."""
+        """How many lands should you have in play by this turn?
+
+        Based on average draws and what you played from your opening hand.
+        """
         if turn <= 1:
             return 0
         hand = self.opening_hand_statistics()
@@ -86,7 +112,10 @@ class EDHCalculator:
         return lands_in_hand + drawn_lands
 
     def mana_per_turn(self, turn):
-        """Expected mana available on a given turn."""
+        """How much total mana can you actually use this turn?
+
+        Includes lands, dorks that are online, ramp spells, and newly drawn lands.
+        """
         hand = self.opening_hand_statistics()
         lands = hand["Lands"]["expected"]
         dorks = hand["Mana Dorks"]["expected"]

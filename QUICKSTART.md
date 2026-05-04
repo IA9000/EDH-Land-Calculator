@@ -1,159 +1,93 @@
-# File Structure & Quick Start
+# 30-Second Quick Start
 
-## Files Overview
+## Just Run It
 
-### Core Algorithm
-- **`edh_calculator.py`** - Main calculator with all mana analysis logic
-  - `DeckComposition`: Data class for deck input
-  - `EDHCalculator`: Main class with all calculations
-  - Includes built-in examples
-
-### User Interfaces
-- **`launcher.py`** ⭐ **START HERE** - Choose your interface
-- **`gui_interface.py`** - Modern graphical interface (tkinter)
-- **`cli_interface.py`** - Interactive command-line interface
-- **`edh_calculator.py`** - Direct Python API
-
-### Documentation
-- **`README.md`** - Detailed algorithm explanation
-- **`USAGE.md`** - How to use each interface
-- **`QUICKSTART.md`** - This file
-
----
-
-## 30-Second Quick Start
-
-### Option 1: GUI (Easiest) 🖥️
+### The GUI (click around version)
 ```bash
 python launcher.py
-# Select option 1
+# Pick option 1
 ```
+Easiest way. Click preset buttons, see results.
 
-### Option 2: Direct CLI 💻
+### The CLI (text menu version)
 ```bash
 python cli_interface.py
-# Select option 2 for presets
+# Pick option 2, then option 7
+```
+More detailed, good for comparing decks.
+
+### As Python code
+```python
+from edh_calculator import DeckComposition, EDHCalculator
+
+deck = DeckComposition(lands=37, avg_cmc=3.5)
+calc = EDHCalculator(deck)
+calc.print_analysis()
 ```
 
-### Option 3: Python Script 🐍
-```bash
-python
->>> from edh_calculator import DeckComposition, EDHCalculator
->>> deck = DeckComposition(lands=37, avg_cmc=3.5)
->>> calc = EDHCalculator(deck)
->>> calc.print_analysis()
+## What You Get
+
+Example output:
+```
+[OPENING HAND]
+  Lands: 2.59 expected (≥3 lands: 28%)
+
+[MANA AVAILABLE]
+  Turn 2: 2.3 mana
+  Turn 3: 3.5 mana
+  Turn 4: 4.7 mana
+
+[CMC COMPATIBILITY]
+  Assessment: OPTIMAL
+  Score: 100%
 ```
 
----
+That's it. You now know if your deck's mana works.
 
-## What Each File Does
+## Understanding Results
 
-| File | Purpose | Use When |
-|------|---------|----------|
-| `launcher.py` | Main menu | First time setup |
-| `gui_interface.py` | Visual interface | You prefer clicking buttons |
-| `cli_interface.py` | Text interface | You prefer menus & text |
-| `edh_calculator.py` | Core logic | You want to code with it |
-| `README.md` | Algorithm details | You want to understand the math |
-| `USAGE.md` | Usage guide | You need detailed usage help |
+**OPTIMAL** (0.85-1.05 ratio)
+- Deck is well-balanced
+- Will play smoothly
 
----
+**SLIGHTLY HEAVY** (1.05-1.3 ratio)
+- Works but tight
+- Might want more ramp
 
-## Expected Output Examples
+**TOO HEAVY** (>1.3 ratio)
+- Mana will be a problem
+- Add lands or ramp spells
 
-### Opening Hand Probabilities
-```
-Lands:
-  Expected count: 2.59
-  Prob(≥3 lands): 28.1%    ← Good hand
-  Prob(≤2 lands): 71.9%    ← Mulligan rate
-```
+## File Structure
 
-### Mana Per Turn
-```
-Turn 1: 0.5 mana    (mulligan likely)
-Turn 2: 2.3 mana    (can play 2-drop)
-Turn 3: 3.5 mana    (can play 3-drop)
-Turn 4: 4.7 mana    (can play 4-drop)
-Turn 5: 5.9 mana    (can play 5-drop)
-```
+- `launcher.py` - Start here
+- `gui_interface.py` - Graphical option
+- `cli_interface.py` - Text-based option
+- `edh_calculator.py` - The actual calculator
+- `README.md` - How the math works
+- `USAGE.md` - Detailed usage guide
 
-### Compatibility Assessment
-```
-Assessment:          OPTIMAL
-CMC-to-Land Ratio:   0.95
-Earliest avg CMC:    Turn 3
-Score:               100.0%
-```
+## Common Things to Try
 
----
-
-## Common Tasks
-
-### Compare Two Decks
+**Compare two decks?**
 ```bash
 python cli_interface.py
-# Option 1: Create deck 1, then option 7 for full analysis
-# Then option 8 to edit, create deck 2, option 7 again
+# Create deck 1, view analysis
+# Edit deck, create deck 2, view again
 ```
 
-### Analyze Your Real Deck
-1. Count cards in your deck by type
-2. Calculate average CMC (total mana value ÷ 100)
-3. Run `python gui_interface.py`
-4. Enter numbers and click "Create Deck"
-5. Check the compatibility score
+**Check your real deck?**
+1. Count card types (lands, dorks, spells, etc.)
+2. Calculate average cost (total CMC ÷ 100)
+3. Run GUI and enter numbers
+4. Check compatibility score
 
-### Optimize Mana Base
-1. Create your deck
-2. Check CMC Compatibility score
-3. If <100%, read recommendations
-4. Edit lands/dorks/ramp counts
-5. Reanalyze until score is >95%
-
----
-
-## Interpretation Guide
-
-### CMC Ratio Interpretation
-- `< 0.85` = Too many lands (flooded)
-- `0.85-1.05` = Optimal
-- `1.05-1.3` = Slightly heavy (playable)
-- `> 1.3` = Too heavy (mana-starved)
-
-### Opening Hand Land Percentage
-- `> 70%` = Mulligan frequently (bad)
-- `50-70%` = Acceptable
-- `< 50%` = Might mulligan too much (add lands)
-
-### Curve Out Probability
-- `> 70%` = Consistent
-- `50-70%` = Playable
-- `< 50%` = Unreliable
-
----
-
-## Tips & Tricks
-
-✅ **Do:**
-- Start with presets and modify them
-- Check "Earliest avg CMC" to know when deck comes online
-- Use CLI for detailed recommendations
-- Export analysis screenshots for deck building notes
-
-❌ **Don't:**
-- Take probabilities as gospel (variance is real)
-- Ignore color mana requirements (this tool assumes colorless)
-- Expect exact match to real play (randomness varies)
-- Use for limited/draft (tool is for constructed EDH)
-
----
-
-## Troubleshooting
-
-### GUI Won't Start
-```bash
-# Check tkinter is installed:
+**Optimize mana base?**
+1. Create deck with initial mana
+2. Check compatibility score
+3. If score is <95%, add/remove mana sources
+4. Reanalyze
+5. Repeat until >95%
 python -m tkinter
 
 # If it fails, install:

@@ -1,202 +1,163 @@
 # EDH Deck Mana Calculator
 
-A Python tool for analyzing EDH (Elder Dragon Highlander) deck mana statistics and curve viability.
+Quick tool to check if your EDH deck's mana is actually going to work. Ever build something and wonder "will I have enough lands?" This tells you.
 
-## What This Calculates
+## What It Does
 
-### 1. **Opening Hand Statistics**
-Calculates the probability of drawing each card type in your opening 7 cards using the **hypergeometric distribution**:
+### Opening Hand Odds
+
+When you mulligan to 7, what's the probability of something keepable? Uses the hypergeometric distribution (mathematical way to say "drawing from a deck"):
 
 $$P(X = k) = \frac{\binom{K}{k} \binom{N-K}{n-k}}{\binom{N}{n}}$$
 
-Where:
-- N = 100 (total deck cards)
-- K = cards of a specific type (lands, dorks, etc.)
-- n = 7 (opening hand size)
-- k = how many of that type you draw
+Basically: What are the odds I draw exactly 3 lands in my opener?
 
-**Outputs include:**
-- Expected number of each card type in opening hand
-- Probability of getting "acceptable" land counts (≥3)
-- Probability of drawing acceleration (mana dorks, ramp spells)
+You get:
+- Expected number of each mana type in hand
+- Percentage chance of "keepable" hands (usually need 3+ lands)
+- Whether you'll have early acceleration
 
-### 2. **Expected Mana Per Turn**
-Simulates realistic mana availability accounting for:
-- **Lands**: X lands × 1 mana (immediately available)
-- **Mana Dorks**: 1-drop creatures that tap for mana (available turn 2+)
-- **Ramp Spells**: 2-3 mana spells that provide acceleration
-- **Drawn Lands**: Additional lands drawn during turns
+### Mana Available Per Turn
 
-The calculation becomes more accurate as the game progresses past the opening hand.
+Simulates what you can actually cast each turn. Accounts for:
+- Lands already down
+- Creatures you cast earlier that tap for mana
+- Ramp spells you've played
+- Lands you draw naturally
 
-### 3. **Curve Out Probability**
-Calculates the likelihood of successfully playing spells on curve (turns 1-5+) considering:
-- Expected mana available each turn
-- Probability of having playable spells
-- Required mana for a typical mana curve
+Gets more accurate the longer the game goes. Early turns are rough estimates.
 
-### 4. **CMC Compatibility Analysis**
-Determines if your mana base can support your deck's average mana cost:
+### Can You Curve Out?
 
-**CMC-to-Land Ratio:**
-- **< 0.85**: FLOODED (too many lands)
-- **0.85 - 1.05**: OPTIMAL (healthy ratio)
-- **1.05 - 1.3**: SLIGHTLY HEAVY (playable but needs ramp)
-- **> 1.3**: TOO HEAVY (likely mana-starved)
+Combines available mana with spell costs to estimate turn-by-turn consistency. Accounts for "probably has a playable spell" but not specific hands.
 
-**Assessment includes:**
-- The earliest turn you can cast a spell of average cost
-- Whether your mana base supports your spell costs
+### Do Your Spells Match Your Mana Base?
 
----
+The core question: is your mana base fast enough for your deck's average cost? Compares:
+- Your average spell cost
+- Expected mana per turn
+- Early turns specifically (turns 2-4 matter most)
 
-## Usage
+Scores from 50% to 100%:
+- **100%** = perfectly tuned (0.85-1.05 ratio)
+- **75-99%** = works fine (1.05-1.3 ratio)
+- **<75%** = probably mana-starved (>1.3 ratio)
 
-### Basic Example
+## How to Use It
 
+Three ways to run this:
+
+**GUI** (easiest):
+```bash
+python launcher.py
+# Click option 1
+```
+
+**CLI** (text-based):
+```bash
+python cli_interface.py
+```
+
+**As Python code** (for scripts):
 ```python
 from edh_calculator import DeckComposition, EDHCalculator
 
-# Define your deck
-my_deck = DeckComposition(
-    total_cards=100,
+deck = DeckComposition(
     lands=37,
     mana_dorks=8,
-    ramp_spells=10,
-    interaction=20,
-    draw_spells=10,
-    threats=15,
+    rituals=2,
+    land_ramp=5,
     avg_cmc=3.5
 )
 
-# Create calculator and run analysis
-calc = EDHCalculator(my_deck)
+calc = EDHCalculator(deck)
 calc.print_analysis()
 
-# Or access specific metrics
-hand_stats = calc.opening_hand_statistics()
-mana_turn_3 = calc.mana_per_turn(3)
-curve_prob = calc.curve_out_probability(5)
-compatibility = calc.mana_curve_compatibility()
+# Or specific metrics:
+hand = calc.opening_hand_statistics()
+mana_t3 = calc.mana_per_turn(3)
+curve = calc.curve_out_probability(5)
+compat = calc.mana_curve_compatibility()
 ```
 
-### Input Parameters
+You need to define:
+- **lands**: Your mana sources (typically 35-40)
+- **mana_dorks**: Little creatures that tap for mana
+- **rituals**: One-shot mana acceleration spells
+- **land_ramp**: Spells that fetch or create lands
+- **interaction**: Removal and board wipes
+- **card_advantage**: Draw spells and tutors
+- **threats**: Creatures and win conditions
+- **avg_cmc**: Average cost of your non-land spells
 
-Create a `DeckComposition` with:
-- **total_cards** (int): Should always be 100 for EDH
-- **lands** (int): Number of mana sources (typically 35-40)
-- **mana_dorks** (int): 1-mana creatures with mana abilities
-- **ramp_spells** (int): 2-3 mana spell-based ramp
-- **interaction** (int): Removal, board wipes, etc.
-- **draw_spells** (int): Card draw effects
-- **threats** (int): Payoff/win-condition spells
-- **avg_cmc** (float): Average converted mana cost of your deck
+## How the Math Works
 
-> **Tip**: Use deck building websites like Archidekt or Scryfall to get accurate card counts
+The algorithm's actually pretty straightforward:
 
----
+**Opening Hand**: Hypergeometric distribution. "What's the probability I draw exactly 2 lands from a 100-card deck when I draw 7 cards and I have 37 lands?" That's the calculation.
 
-## Key Metrics Explained
+**Mana Per Turn**: Very rough linear approximation. Figures out how many lands you've drawn and cast, adds dorks that are online, adds a ramp spell by turn 3. Not a simulator, just an estimate.
 
-### Expected Mana
-The algorithm assumes:
-- Every land taps before you play spells
-- You play one mana dork per turn (up to 3 dorks available)
-- You cast one ramp spell optimally by turn 3
-- You draw approximately one land per turn cycle
+**Conservative approach**: Assumes average luck (no mulligans, no perfect draws, no tutors). If your actual deck plays better than this suggests, that's good.
 
-### Curve Out Success
-Based on the probability that:
-1. You have enough mana available (total mana ≥ spell cost)
-2. You have a playable spell in hand (~40% of deck expected to be playable)
+**Colorless only**: Treats all mana as generic. If color requirements matter for your deck, this won't catch that.
 
-Conservative estimates: assumes you don't mulligan and start with average draws.
+## Common Deck Types
 
-### CMC Analysis
-Compares your **average mana cost per spell** to **average mana available per turn**.
+**Balanced Midrange**
+- 37 lands, 6-10 dorks, 8-12 ramp spells
+- Avg CMC: 3.0-3.5
+- Should be OPTIMAL
+- Comes online turn 2-4
 
-**Example:**
-- Avg CMC = 3.5
-- Turn 3 mana = 4.0
-- You can cast average spell by turn 3 ✓
+**Control**
+- 38-42 lands, 4-6 dorks, 10-14 ramp
+- Avg CMC: 3.8-4.5
+- Should be SLIGHTLY HEAVY
+- Threats come online later but more reliably
 
----
+**Aggro**
+- 32-35 lands, 10-14 dorks, 2-5 ramp
+- Avg CMC: 2.0-2.8
+- Should be OPTIMAL (lots of cheap stuff)
+- Needs to win fast
 
-## Typical EDH Deck Patterns
+## Reading the Output
 
-### Midrange (Balanced)
-- Lands: 35-37
-- Mana dorks: 6-10
-- Ramp: 8-12
-- Average CMC: 3.0-3.5
-- **Goal**: Consistent mana turn 2-4, cast spells on curve
+When you run analysis, you get stuff like:
 
-### Control (High CMC)
-- Lands: 38-42
-- Mana dorks: 4-6
-- Ramp: 10-14
-- Average CMC: 3.8-4.5
-- **Goal**: Ensure lethal threats castable by turn 6-8
-
-### Aggro/Tempo (Low CMC)
-- Lands: 32-35
-- Mana dorks: 10-14
-- Ramp: 2-5
-- Average CMC: 2.0-2.8
-- **Goal**: Quick threats, efficient mana, win by turn 8-10
-
----
-
-## Output Interpretation
-
-### Opening Hand Example
 ```
-Lands:
-  Expected count:    2.59
-  Prob(≥3 lands):    28.1%  ← mulligan rate
-  Prob(≤2 lands):    71.9%  ← keep rate
+[OPENING HAND]
+  Lands: 2.59 expected (≥3: 28%, ≤2: 72%)
+  Mana Dorks: 0.56 expected (≥1: 45%)
 
-Mana Dorks:
-  Expected count:    0.56
-  Prob(≥1):          45.3%  ← likely T2 play
+[MANA PER TURN]
+  Turn 1: 0.0 mana (nothing, just keep looking)
+  Turn 2: 2.3 mana (cast a 2-drop)
+  Turn 3: 3.5 mana (cast a 3-drop)
+  Turn 4: 4.7 mana (starting to have options)
+  Turn 5: 5.9 mana (pretty comfortable)
+
+[CMC COMPATIBILITY]
+  Assessment: OPTIMAL
+  Ratio: 0.95
+  Score: 100%
 ```
 
-### Mana Curve Example
-```
-Turn 1: 0.5 mana   (nothing, mulligan likely)
-Turn 2: 2.3 mana   (can cast 2-drop)
-Turn 3: 3.5 mana   (can cast 3-drop)
-Turn 4: 4.7 mana   (can cast 4-drop)
-Turn 5: 5.9 mana   (can cast 5-drop)
-```
+**What it means:**
+- 28% chance you have 3+ lands in opening = playable hand
+- By turn 3, expect ~3.5 mana available
+- Your deck's mana base is perfectly tuned for your spell costs
 
-### Compatibility Assessment
-```
-Assessment:              OPTIMAL
-CMC-to-Land Ratio:       0.95     ← healthy ratio
-Earliest cast avg CMC:   Turn 3
-Compatibility Score:     100.0%   ← deck mana is well-tuned
-```
+## Limitations
 
----
+- Doesn't account for color restrictions (all generic mana)
+- Doesn't factor in specific tutors or card draw
+- Assumes you play one land per turn
+- Very conservative estimates
+- Not a Monte Carlo simulator (no actual shuffling)
 
-## Advanced Usage
-
-### Analyze Multiple Decks
-```python
-decks = [
-  DeckComposition(avg_cmc=2.5),  # Aggro
-  DeckComposition(avg_cmc=3.5),  # Midrange
-  DeckComposition(avg_cmc=4.2),  # Control
-]
-
-for deck in decks:
-    calc = EDHCalculator(deck)
-    print(f"CMC {deck.avg_cmc}: {calc.mana_curve_compatibility()['score']:.0%}")
-```
-
-### Simulate Mana Curve Changes
-```python
+It's a gut-check tool. If this says your deck is mana-starved, it probably is. But it won't catch every edge case.
 # Test: what if I add 2 more lands?
 deck_original = DeckComposition(lands=37)
 deck_modified = DeckComposition(lands=39)

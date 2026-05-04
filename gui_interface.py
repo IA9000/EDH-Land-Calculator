@@ -1,4 +1,8 @@
-"""EDH deck calculator GUI (tkinter) with tabs."""
+"""GUI for the EDH deck calculator using tkinter.
+
+Provides a nice graphical interface with tabs for input, analysis,
+and detailed stats. Much easier than the CLI for most people.
+"""
 
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -6,7 +10,11 @@ from edh_calculator import DeckComposition, EDHCalculator
 
 
 class EDHCalculatorGUI:
-    """GUI for EDH deck analysis with tabbed interface."""
+    """A graphical interface for analyzing EDH decks.
+
+    Uses tabs to keep things organized - one for input, one for
+    the main analysis, and one for detailed breakdowns.
+    """
 
     def __init__(self, root):
         self.root = root
@@ -57,7 +65,7 @@ class EDHCalculatorGUI:
         self.setup_ui()
 
     def setup_ui(self):
-        """Setup tabs."""
+        """Create the three tabs."""
         self.notebook = ttk.Notebook(self.root)
         self.notebook.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
 
@@ -66,11 +74,11 @@ class EDHCalculatorGUI:
         self.create_details_tab()
 
     def create_input_tab(self):
-        """Deck input tab."""
+        """First tab - where you enter or load your deck."""
         frame = ttk.Frame(self.notebook, padding=20)
         self.notebook.add(frame, text="Deck Input")
 
-        # Presets
+        # Just some preset decks to load quickly
         preset_frame = ttk.LabelFrame(frame, text="Quick Load Presets", padding=10)
         preset_frame.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 20))
 
@@ -87,7 +95,7 @@ class EDHCalculatorGUI:
             btn.grid(row=0, column=i, padx=5, sticky="ew")
             preset_frame.columnconfigure(i, weight=1)
 
-        # Manual input
+        # Let people adjust card counts manually
         input_frame = ttk.LabelFrame(frame, text="Deck Configuration", padding=15)
         input_frame.grid(row=1, column=0, columnspan=2, sticky="ew", pady=10)
 

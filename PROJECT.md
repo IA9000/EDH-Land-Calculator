@@ -1,281 +1,175 @@
-# EDH Deck Mana Calculator - Project Structure
+# Project Overview
 
-## Complete File Listing
+## What's In Here
 
-```
-EDH Land Calculator/
-├── launcher.py                  # Main entry point - choose your interface
-├── 
-├── Core Algorithm
-├── edh_calculator.py            # Main calculator engine
-│
-├── User Interfaces
-├── gui_interface.py             # Graphical User Interface (tkinter)
-├── cli_interface.py             # Command-Line Interface
-│
-├── Documentation
-├── README.md                    # Algorithm explanation & mathematical details
-├── USAGE.md                     # How to use each interface
-├── QUICKSTART.md                # 30-second quick start guide
-├── PROJECT.md                   # This file
-└── .gitignore                   # Git ignore file (optional)
-```
-
----
-
-## File Descriptions
-
-### `launcher.py` ⭐ START HERE
-**Purpose**: Main menu to choose your interface
-**Run**: `python launcher.py`
-**Features**:
-- Chooses between GUI, CLI, or Python API
-- Shows quick examples
-- Links to documentation
-
-**When to use**: First-time setup, unsure which interface you want
-
----
-
-### `edh_calculator.py` (Core Algorithm)
-**Purpose**: All mana calculations and probability logic
-**Run**: 
-  - As script: `python edh_calculator.py` (shows 3 examples)
-  - As import: `from edh_calculator import DeckComposition, EDHCalculator`
-
-**Key Classes**:
-- `DeckComposition`: Holds deck data (lands, dorks, ramp, avg_cmc)
-- `EDHCalculator`: Performs all calculations
-
-**Key Methods**:
-- `hypergeometric_probability()` - Draw probability math
-- `opening_hand_statistics()` - Opening hand analysis
-- `mana_per_turn()` - Expected mana each turn
-- `curve_out_probability()` - Likelihood of playing on curve
-- `mana_curve_compatibility()` - Overall assessment
-- `print_analysis()` - Full console output
-
-**When to use**: Programmatic access, custom analysis
-
----
-
-### `gui_interface.py` (GUI)
-**Purpose**: Modern graphical interface with tabs
-**Run**: `python gui_interface.py`
-**Features**:
-- 3 tabs: Deck Input, Analysis, Detailed Stats
-- Spinboxes for easy number input
-- Real-time updates
-- 5 quick-load preset buttons
-- Visual statistics display
-
-**Presets Included**:
-1. Balanced Midrange (CMC 3.2)
-2. Control (CMC 4.1, high interaction)
-3. Aggressive Tempo (CMC 2.1, low cost)
-4. Ramp/Stompy (CMC 3.8, land-focused)
-5. Spell Combo (CMC 2.9, draw-heavy)
-
-**When to use**: You prefer visual interfaces, want quick experimentation
-
----
-
-### `cli_interface.py` (Command-Line Interface)
-**Purpose**: Text-based interactive interface
-**Run**: `python cli_interface.py`
-**Features**:
-- Menu-driven navigation
-- Manual deck input with validation
-- 5 preset archetypes
-- Individual analysis views
-- Smart recommendations
-- Text-based charts with Unicode characters
-
-**Menu Options**:
-1. Create new deck (manual)
-2. Load preset deck
-3. View opening hand statistics
-4. View mana per turn
-5. View curve out probability
-6. View CMC compatibility analysis
-7. View full analysis
-8. Edit current deck
-9. Exit
-
-**When to use**: You want text-based interface, detailed recommendations, no installation headaches
-
----
-
-## Documentation Files
-
-### `README.md` (Main Documentation)
-**Contains**:
-- Algorithm explanation
-- Mathematical formulas (hypergeometric distribution)
-- Output interpretation guide
-- Example usage code
-- Tips and best practices
-- Note on limitations and assumptions
-
-**Read when**: You want to understand how it works
-
----
-
-### `USAGE.md` (Usage Guide)
-**Contains**:
-- How to run each interface
-- System requirements
-- Quick start examples
-- Tips for each interface
-- Output interpretation
-- Common adjustments
-- Troubleshooting
-
-**Read when**: You need help using the tools
-
----
-
-### `QUICKSTART.md` (Quick Reference)
-**Contains**:
-- 30-second quick start
-- File overview table
-- Expected output examples
-- Common tasks
-- Interpretation guide
-- Tips & tricks
-- Troubleshooting
-
-**Read when**: You want fast answers without scrolling
-
----
-
-### `PROJECT.md` (This File)
-**Contains**:
-- Project structure overview
-- File descriptions
-- How each file works
-- When to use each file
-- Installation & running instructions
-
-**Read when**: You're exploring the project structure
-
----
-
-## How They Work Together
+This is a simple EDH mana calculator. Five Python files, four markdown docs, that's it.
 
 ```
-User starts here
-       ↓
-   launcher.py (menu)
-       ↓
-   ┌───┴────────┬─────────────┐
-   ↓            ↓             ↓
-gui_interface  cli_interface  edh_calculator
-   ↓            ↓             ↓
-(Visual)    (Text Menu)    (Script)
-   ↓            ↓             ↓
-   └────────────┴─────────────┘ (all use)
-            ↓
-      edh_calculator.py
-     (core algorithm)
+edh_calculator/
+├── launcher.py          # Main entry point
+├── edh_calculator.py    # The actual math
+├── gui_interface.py     # Graphical window
+├── cli_interface.py     # Text menu
+├── README.md            # Algorithm explanation
+├── USAGE.md             # How to use it
+├── QUICKSTART.md        # Fast start
+└── PROJECT.md           # This file
 ```
 
----
+## The Files
 
-## Installation & Running
+### launcher.py
+Entry point. Shows a menu to pick GUI, CLI, or Python API. Nothing fancy, just routes you to what you want.
 
-### First-Time Setup
+### edh_calculator.py
+Does the actual work. Two classes:
+- `DeckComposition`: Holds deck data
+- `EDHCalculator`: Runs all the calculations
+
+Methods worth knowing:
+- `opening_hand_statistics()` - What you draw in opener
+- `mana_per_turn(turn)` - Expected mana at a specific turn
+- `curve_out_probability(max_turn)` - Odds of playing on curve
+- `mana_curve_compatibility()` - Overall mana quality score
+- `print_analysis()` - Full console report
+
+### gui_interface.py
+Graphical window with tabs. One tab for input, one for analysis, one for detailed breakdown. Uses tkinter (built into Python).
+
+Has 5 preset buttons for common archetypes. Good if you like clicking.
+
+### cli_interface.py
+Text-based menu interface. More interactive - you can tweak numbers and re-run analysis without leaving the program.
+
+Also has presets. Good for comparing configurations.
+
+### README.md
+Explains the math. Includes the hypergeometric distribution formula and discusses assumptions.
+
+### USAGE.md
+How to actually run each interface. System requirements, examples, tips.
+
+### QUICKSTART.md
+30-second version of USAGE.md. Just the essentials.
+
+## How They Connect
+
+```
+launcher.py (main menu)
+    ↓
+    ├→ gui_interface.py (window)
+    ├→ cli_interface.py (text menu)
+    └→ edh_calculator.py (script/import)
+    
+All three use:
+    ↓
+edh_calculator.py (core math)
+```
+
+## Getting Started
+
+### First Run
 ```bash
-# 1. Navigate to project directory
 cd "C:\Users\lpjko\Documents\Coding\EDH Land Calculator"
-
-# 2. Make sure Python 3.7+ is installed
-python --version
-
-# 3. Run launcher
 python launcher.py
 ```
+Pick an option.
 
-### Running GUI
+### If You Want the GUI
 ```bash
 python gui_interface.py
 ```
 
-### Running CLI
+### If You Want the CLI
 ```bash
 python cli_interface.py
 ```
 
-### Running Examples
+### If You Want to Code With It
+```python
+from edh_calculator import DeckComposition, EDHCalculator
+
+deck = DeckComposition(
+    lands=37,
+    mana_dorks=8,
+    avg_cmc=3.5
+)
+
+calc = EDHCalculator(deck)
+calc.print_analysis()
+```
+
+### To See Examples
 ```bash
-# Shows 3 example deck analyses
 python edh_calculator.py
 ```
-
-### Using as Python Module
-```bash
-python
->>> from edh_calculator import DeckComposition, EDHCalculator
->>> deck = DeckComposition()
->>> calc = EDHCalculator(deck)
->>> stats = calc.opening_hand_statistics()
-```
-
----
+Runs three example decks with their analysis.
 
 ## Requirements
 
-- **Python**: 3.7 or higher
-- **Libraries**: Only standard library (math, typing, dataclasses, tkinter)
-- **OS**: Windows, macOS, or Linux
-- **Terminal**: 80x24 minimum for CLI (recommended)
+- Python 3.7 or higher
+- That's literally it
 
-### Optional for Better Experience
-- **For GUI**: tkinter (usually included with Python)
-- **For best CLI**: Terminal with UTF-8 support for symbols
+Uses only standard library:
+- `math` (for factorial calculations)
+- `dataclasses` (for deck structure)
+- `tkinter` (for GUI, usually included)
 
----
+No external packages needed. No pip install. Just Python.
 
-## Dependencies
+## How the Math Works
 
-### None! 🎉
-This project uses only Python standard library:
-- `math` - Factorial calculations
-- `typing` - Type hints
-- `dataclasses` - Data class decorator
-- `tkinter` - GUI (included with Python)
+**Opening Hand**: Uses hypergeometric distribution to calculate "What's the probability I draw exactly 3 lands?" for each card type.
 
-No pip install needed!
+**Mana Per Turn**: Linear approximation. Figures out how many lands are in play, adds dorks that can tap, adds one ramp spell by turn 3, accounts for naturally drawn lands.
 
----
+**Compatibility**: Compares average spell cost to expected mana availability. If your average cost is 3.5 and you have 3.5 mana on turn 3, that's good.
 
-## Extending the Project
+**Conservative**: Doesn't account for tutors, specific mulligans, color requirements, or perfect draws. Tends to underestimate deck quality.
 
-### Add a New Preset
-Edit `cli_interface.py` or `gui_interface.py` and add a new preset method:
-```python
-def load_preset_myarch(self):
-    # Set spinbox values and call create_deck()
-```
+## Extending It
 
-### Add New Calculation
-Edit `edh_calculator.py` and add method to `EDHCalculator` class:
-```python
-def my_calculation(self):
-    # Your math here
-    return result
-```
+Want to add something?
 
-### Export to CSV
-Use the calculator data with this snippet:
+**New preset**:
+Edit `gui_interface.py` or `cli_interface.py`, add a method that loads a preset deck.
+
+**New calculation**:
+Add a method to `EDHCalculator` class in `edh_calculator.py`.
+
+**Export results**:
 ```python
 import csv
 calc = EDHCalculator(deck)
-data = calc.opening_hand_statistics()
-# Use csv module to export
+stats = calc.opening_hand_statistics()
+# Use csv module to write it out
 ```
 
----
+## Common Workflows
+
+**Compare two decks**:
+```bash
+python cli_interface.py
+# Create deck 1, view full analysis
+# Edit deck (option 8), create deck 2, view again
+```
+
+**Analyze your actual deck**:
+1. Count card types (lands, dorks, interactions, threats, etc.)
+2. Calculate average cost
+3. Run GUI, enter numbers
+4. Check compatibility score
+
+**Optimize mana base**:
+1. Create deck
+2. Check score
+3. If <95%, adjust mana (add/remove lands or ramp)
+4. Reanalyze
+5. Repeat
+
+## That's Pretty Much It
+
+Simple project, does one thing well. If it answers your mana question, it worked.
 
 ## Project Statistics
 

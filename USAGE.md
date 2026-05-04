@@ -1,152 +1,81 @@
-# Running the EDH Calculator
+# How to Use This Tool
 
-You have 3 ways to use the EDH Deck Mana Calculator:
+Three different ways to run it depending on what you prefer.
 
-## 1. **GUI Interface** (Recommended for most users)
+## GUI (Graphical - Easiest)
 
 ```bash
 python gui_interface.py
 ```
 
-**Features:**
-- ✨ Modern graphical interface with tabs
-- 🎨 Easy-to-use spinboxes for deck input
-- ⚡ Real-time analysis updates
-- 📊 Visual display of statistics
-- 💾 Quick-load preset decks
-- 📈 Three analysis tabs: Deck Input, Analysis, and Detailed Stats
+This gives you a nice window with tabs. Three tabs:
+- **Deck Input**: Load a preset or type in your own numbers
+- **Analysis**: Summary of your deck's mana situation
+- **Details**: Broken-down mana per turn and all that
 
-**How to use:**
-1. Click a preset button (Balanced Midrange, Control, Aggro, etc.)
-2. Or manually adjust the input fields and click "Create Deck"
-3. View analysis in the "Analysis" tab
-4. View detailed mana curves in the "Detailed Stats" tab
+**The flow:**
+1. Click one of the preset buttons (Balanced, Control, Aggro, etc.)
+2. Or manually type numbers and click "Create Deck"
+3. Switch to "Analysis" tab to see results
+4. Switch to "Details" tab for the granular breakdown
 
----
+Works best if you just want quick answers and don't want to think about command lines.
 
-## 2. **Interactive CLI Interface** (Great for detailed exploration)
+## CLI (Text-based - More Interactive)
 
 ```bash
 python cli_interface.py
 ```
 
-**Features:**
-- 📝 Menu-driven command-line interface
-- 📊 Detailed text-based statistics
-- 📈 Visual bars and indicators
-- 💡 Smart recommendations for deck adjustments
-- 🎯 Playable on any computer with Python
-- ♻️ Interactive: modify, analyze, repeat
+Runs in your terminal/command prompt. Menu-driven interface.
 
-**How to use:**
-1. Select "1" to create a deck manually or "2" to load a preset
-2. Answer prompts for each deck component
-3. Choose from various analysis views (7-8 options)
-4. Edit deck and reanalyze as needed
+**What you can do:**
+- Build a deck from scratch (manual entry)
+- Load a preset archetype
+- See specific stats or full analysis
+- Edit your deck and re-run analysis
+- Compare different configurations
 
-**Menu options:**
-```
-1. Create new deck (manual)
-2. Load preset deck
-3. View opening hand statistics
-4. View mana per turn
-5. View curve out probability
-6. View CMC compatibility analysis
-7. View full analysis
-8. Edit current deck
-9. Exit
-```
+Pick option 7 (full analysis) to see everything at once, or use individual options to focus on one metric.
 
----
+**Requires:**
+- Python 3.7+
+- A terminal that can handle text input (any OS works)
 
-## 3. **Python API** (For developers)
+This is good if you like exploring different numbers and comparing results.
+
+## Python Script/API (Code-based)
 
 ```python
 from edh_calculator import DeckComposition, EDHCalculator
 
-# Create a deck
+# Define your deck
 deck = DeckComposition(
     lands=37,
     mana_dorks=8,
-    ramp_spells=10,
+    rituals=2,
+    land_ramp=5,
     interaction=20,
-    draw_spells=10,
-    threats=15,
+    card_advantage=12,
+    threats=13,
     avg_cmc=3.5
 )
 
 # Analyze it
 calc = EDHCalculator(deck)
+calc.print_analysis()
 
-# Get specific metrics
+# Or get specific numbers
 hand_stats = calc.opening_hand_statistics()
-mana_turn_3 = calc.mana_per_turn(3)
-curve_prob = calc.curve_out_probability(5)
-compat = calc.mana_curve_compatibility()
+mana_available = calc.mana_per_turn(3)
+curve_odds = calc.curve_out_probability(5)
+mana_quality = calc.mana_curve_compatibility()
 
-# Or print full analysis
-calc.print_analysis()
+print(f"Turn 3 mana: {mana_available}")
+print(f"Score: {mana_quality['score']:.0%}")
 ```
 
----
-
-## System Requirements
-
-- **Python 3.7+**
-- **tkinter** (usually included with Python)
-  - On Linux: `sudo apt-get install python3-tk`
-  - On macOS: `brew install python-tk`
-  - On Windows: Included with Python installer
-
-## Quick Start Examples
-
-### GUI (Easiest)
-```bash
-python gui_interface.py
-# Click a preset button, view results!
-```
-
-### CLI (Most detailed)
-```bash
-python cli_interface.py
-# Select option 2 for preset
-# Select option 7 for full analysis
-```
-
-### Script (For automation)
-```python
-from edh_calculator import DeckComposition, EDHCalculator
-
-my_deck = DeckComposition(lands=37, mana_dorks=8, avg_cmc=3.5)
-calc = EDHCalculator(my_deck)
-calc.print_analysis()
-```
-
----
-
-## Tips for Each Interface
-
-### GUI Tips
-- 🎯 Use presets to quickly load common archetypes
-- 🔄 Switch between "Analysis" and "Detailed Stats" tabs
-- 💾 Write down the CMC Compatibility Score for reference
-- 📋 Adjust numbers in the input fields and create a new deck to compare
-
-### CLI Tips
-- 📖 Read the recommendations for deck adjustments
-- 📊 Full analysis (option 7) shows everything at once
-- 🔄 Use option 8 to edit and reanalyze
-- ✏️ Try manual input (option 1) to see the prompt explanations
-
-### Script Tips
-- 📦 Import into your own Python projects
-- 🔍 Use `hand_stats` for drawing probabilities
-- 📈 Use `curve_prob` for turn-by-turn success rates
-- ✨ Use `compat['score']` as a single metric for deck quality
-
----
-
-## Understanding the Output
+Use this if you want to integrate the calculator into your own scripts, or do batch analysis on multiple decks.
 
 ### Opening Hand Statistics
 - **Expected**: Average number of that card type in a 7-card hand

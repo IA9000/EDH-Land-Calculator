@@ -1,26 +1,32 @@
-"""EDH deck calculator CLI."""
+"""Text-based interface for the EDH deck calculator.
+
+Let's you interactively build decks and see results. Good for
+comparing different configurations quickly.
+"""
 
 from edh_calculator import DeckComposition, EDHCalculator
 import sys
 
 
 class EDHCalculatorCLI:
-    """Command-line interface for EDH analysis."""
+    """Interactive command-line interface for analyzing decks."""
 
     def __init__(self):
         self.deck = None
 
     def header(self, title):
+        # Just a fancy way to print section headers
         print("\n" + "=" * 70)
         print(f"  {title}".center(70))
         print("=" * 70)
 
     def subheader(self, title):
+        # Minor section headers
         print(f"\n[{title}]")
         print("-" * 70)
 
     def get_int(self, prompt, default=None):
-        """Get integer input with default."""
+        """Ask for a number from the user, with an optional default."""
         while True:
             try:
                 hint = f" (default: {default})" if default else ""
@@ -36,7 +42,7 @@ class EDHCalculatorCLI:
                 print("[ERROR] Invalid number")
 
     def get_float(self, prompt, default=None):
-        """Get float input with default."""
+        """Ask for a decimal number, with an optional default value."""
         while True:
             try:
                 hint = f" (default: {default})" if default else ""
@@ -52,7 +58,7 @@ class EDHCalculatorCLI:
                 print("[ERROR] Invalid number")
 
     def input_manual(self):
-        """Manual deck input."""
+        """Build a deck by answering questions about each card type."""
         self.subheader("Enter Deck (100 cards)")
 
         lands = self.get_int("Lands", 37)
@@ -65,11 +71,11 @@ class EDHCalculatorCLI:
         threats = self.get_int("Threats", 15)
         cmc = self.get_float("Avg CMC (excl. lands)", 3.5)
 
-        # Auto-balance to 100
+        # If it doesn't add up to 100, just adjust the threat count
         total = lands + rocks + dorks + rituals + ramp + removal + ca + threats
         if total != 100:
             threats += 100 - total
-            print(f"Auto-balanced threats to {threats} (total now 100)")
+            print(f"Auto-balanced threats to {threats} (now exactly 100)")
 
         return DeckComposition(
             lands=lands,
@@ -84,7 +90,7 @@ class EDHCalculatorCLI:
         )
 
     def input_preset(self):
-        """Load preset deck."""
+        """Pick from a few common archetypes."""
         self.subheader("Select Archetype")
 
         presets = {
@@ -164,7 +170,7 @@ class EDHCalculatorCLI:
             print(f"  {key}. {name}")
 
     def show_analysis(self):
-        """Show full analysis of loaded deck."""
+        """Print out the complete analysis for the current deck."""
         if not self.deck:
             print("[ERROR] No deck loaded")
             return
@@ -173,7 +179,7 @@ class EDHCalculatorCLI:
         calc.print_analysis()
 
     def menu(self):
-        """Main menu."""
+        """Show the main menu and get user's choice."""
         self.header("EDH Deck Analysis")
         if self.deck:
             print(f"[Loaded: {self.deck.avg_cmc} avg CMC, {self.deck.lands} lands]\n")
@@ -186,7 +192,7 @@ class EDHCalculatorCLI:
         return input("\nChoice (1-5): ").strip()
 
     def run(self):
-        """Main loop."""
+        """Keep the menu running until the user exits."""
         while True:
             choice = self.menu()
 
